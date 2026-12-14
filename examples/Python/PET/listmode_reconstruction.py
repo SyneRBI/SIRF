@@ -49,7 +49,6 @@ from ast import literal_eval
 
 import PET_plot_functions
 import pytest
-import sirf.Reg as reg
 from docopt import docopt
 from sirf.Utilities import examples_data_path, existing_filepath, show_2D_array
 
