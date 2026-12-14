@@ -8,6 +8,7 @@ Options:
                                subfolder of SIRF root folder
   -l <list>, --list=<list>     listmode file [default: list.l.hdr]
   -g <sino>, --sino=<sino>     output file prefix [default: sinograms]
+  -t <tmpl>, --tmpl=<tmpl>     raw data template [default: mMR_template_span11_small.hs]
   -a <attn>, --attn=<attn>     attenuation image file file [default: mu_map.hv]
   -n <norm>, --norm=<norm>     ECAT8 bin normalization file [default: norm.n.hdr]
   -I <int>, --interval=<int>   scanning time interval to convert as string '(a,b)'
@@ -48,6 +49,7 @@ from ast import literal_eval
 
 import PET_plot_functions
 import pytest
+import sirf.Reg as reg
 from docopt import docopt
 from sirf.Utilities import examples_data_path, existing_filepath, show_2D_array
 
@@ -57,6 +59,8 @@ __version__ = '1.1.0'
 @pytest.mark.skipif(bool(os.getenv("CI", False)), reason="slow")
 @pytest.mark.slow
 def main(argv):
+#    print("outdated, use reconstruct_from_listmode.py instead...")
+#    return
     args = docopt(__doc__, version=__version__, argv=argv)
     # process command-line options
     data_path = args['--path']
@@ -67,6 +71,8 @@ def main(argv):
         data_path = examples_data_path('PET') + '/mMR'
     print('Finding files in %s' % data_path)
     list_file = args['--list']
+    tmpl_file = args['--tmpl']
+    print(tmpl_file)
     sino_file = args['--sino']
     norm_file = args['--norm']
     attn_file = args['--attn']
@@ -74,6 +80,8 @@ def main(argv):
     # Check file exists (e.g., absolute path). Else prepend data_path
     if not os.path.isfile(list_file):
         list_file = existing_filepath(data_path, list_file)
+    if not os.path.isfile(tmpl_file):
+        tmpl_file = existing_filepath(data_path, tmpl_file)
     if not os.path.isfile(norm_file):
         norm_file = existing_filepath(data_path, norm_file)
     if not os.path.isfile(attn_file):
@@ -108,12 +116,12 @@ def main(argv):
     lm2sino = pet.ListmodeToSinograms()
 
     # set input, output and template files
-    lm2sino.set_input(listmode_data)
+    lm2sino.set_input(list_file) #(listmode_data)
     lm2sino.set_output_prefix(sino_file)
     # need to be at maximum resolution to work in listmode reconstruction
-    acq_data_template = listmode_data.acquisition_data_template()
+    #acq_data_template = listmode_data.acquisition_data_template()
     #print(acq_data_template.get_info())
-    lm2sino.set_template(acq_data_template)
+    lm2sino.set_template(tmpl_file) #(acq_data_template)
 
     if count_threshold is None:
         interval = input_interval
@@ -135,10 +143,12 @@ def main(argv):
     # convert (need it for the scatter estimate)
     lm2sino.process()
 
+    randoms = lm2sino.estimate_randoms()
+
     acq_data = lm2sino.get_output()
 
     # Get the randoms
-    randoms = lm2sino.estimate_randoms()
+    #randoms = lm2sino.estimate_randoms()
 
     # create initial image estimate of dimensions and voxel sizes
     # compatible with the scanner geometry (included in the AcquisitionData
@@ -187,6 +197,7 @@ def main(argv):
     scatter_estimator.set_up()
     scatter_estimator.process()
     scatter_estimate = scatter_estimator.get_output()
+
     if visualisations:
         scatter_estimate_as_array = scatter_estimate.as_array()
         show_2D_array('Scatter estimate (first sinogram)', scatter_estimate_as_array[0, 0, :, :])
@@ -201,9 +212,10 @@ def main(argv):
 
     # define objective function to be maximized as
     # Poisson logarithmic likelihood (with linear model for mean)
-    obj_fun = pet.PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin();
+    #obj_fun = pet.PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin();
+    obj_fun = pet.make_Poisson_loglikelihood(acq_data)
     obj_fun.set_acquisition_model(acq_model)
-    obj_fun.set_acquisition_data(listmode_data)
+    #obj_fun.set_acquisition_data(listmode_data)
 
     # select Ordered Subsets Maximum A-Posteriori One Step Late as the
     # reconstruction algorithm (since we are not using a penalty, or prior, in
