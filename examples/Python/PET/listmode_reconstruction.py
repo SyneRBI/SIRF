@@ -59,8 +59,6 @@ __version__ = '1.1.0'
 @pytest.mark.skipif(bool(os.getenv("CI", False)), reason="slow")
 @pytest.mark.slow
 def main(argv):
-#    print("outdated, use reconstruct_from_listmode.py instead...")
-#    return
     args = docopt(__doc__, version=__version__, argv=argv)
     # process command-line options
     data_path = args['--path']
@@ -72,7 +70,6 @@ def main(argv):
     print('Finding files in %s' % data_path)
     list_file = args['--list']
     tmpl_file = args['--tmpl']
-    print(tmpl_file)
     sino_file = args['--sino']
     norm_file = args['--norm']
     attn_file = args['--attn']
@@ -147,9 +144,6 @@ def main(argv):
 
     acq_data = lm2sino.get_output()
 
-    # Get the randoms
-    #randoms = lm2sino.estimate_randoms()
-
     # create initial image estimate of dimensions and voxel sizes
     # compatible with the scanner geometry (included in the AcquisitionData
     # object acq_data) and initialize each voxel to 1.0
@@ -212,10 +206,8 @@ def main(argv):
 
     # define objective function to be maximized as
     # Poisson logarithmic likelihood (with linear model for mean)
-    #obj_fun = pet.PoissonLogLikelihoodWithLinearModelForMeanAndListModeDataWithProjMatrixByBin();
     obj_fun = pet.make_Poisson_loglikelihood(acq_data)
     obj_fun.set_acquisition_model(acq_model)
-    #obj_fun.set_acquisition_data(listmode_data)
 
     # select Ordered Subsets Maximum A-Posteriori One Step Late as the
     # reconstruction algorithm (since we are not using a penalty, or prior, in
