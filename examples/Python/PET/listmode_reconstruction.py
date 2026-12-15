@@ -112,7 +112,8 @@ def main(argv):
     lm2sino = pet.ListmodeToSinograms()
 
     # set input, output and template files
-    lm2sino.set_input(list_file) #(listmode_data)
+    #lm2sino.set_input(list_file) #(listmode_data)
+    lm2sino.set_input(listmode_data)
     lm2sino.set_output_prefix(sino_file)
     # need to be at maximum resolution to work in listmode reconstruction
     #acq_data_template = listmode_data.acquisition_data_template()
@@ -205,7 +206,7 @@ def main(argv):
 
     # define objective function to be maximized as
     # Poisson logarithmic likelihood (with linear model for mean)
-    obj_fun = pet.make_Poisson_loglikelihood(acq_data)
+    obj_fun = pet.make_Poisson_loglikelihood(acq_data) #(listmode_data)
     obj_fun.set_acquisition_model(acq_model)
 
     # select Ordered Subsets Maximum A-Posteriori One Step Late as the
